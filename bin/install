@@ -4,10 +4,10 @@ construct_configure_options() {
     load_configure_options
 
     # shellcheck disable=SC2154
-    if [[ "$TMUX_CONFIGURE_OPTIONS" = "" ]]; then
+    if [[ -z $TMUX_CONFIGURE_OPTIONS ]]; then
         local configure_options="--prefix=$install_path"
 
-        if [[ "$TMUX_EXTRA_CONFIGURE_OPTIONS" != "" ]]; then
+        if [[ -n $TMUX_EXTRA_CONFIGURE_OPTIONS ]]; then
             configure_options="$configure_options $TMUX_EXTRA_CONFIGURE_OPTIONS"
         fi
     else
@@ -20,9 +20,7 @@ construct_configure_options() {
 load_configure_options() {
     local asdf_tmux_configure_options="${HOME}/.asdf-tmux-configure-options"
 
-    if [[ ! -r "$asdf_tmux_configure_options" ]]; then
-        return
-    fi
+    [[ ! -r $asdf_tmux_configure_options ]] && return
 
     set -a
     # shellcheck source=/dev/null
@@ -34,16 +32,16 @@ clear_tmux_work_folder() {
     # clearing out work directory
 
     #echo "><> clear_tmux_work_folder()"
-    [[ -z "$tmp_download_dir" ]] && {
+    [[ -z $tmp_download_dir ]] && {
         echo "ERRORL clear_tmux_work_folder() undefined: tmp_download_dir"
         exit 1
     }
-    [[ -z "$version" ]] && {
+    [[ -z $version ]] && {
         echo "ERROR: clear_tmux_work_folder() undefined: version"
         exit 1
     }
     _d="$tmp_download_dir/tmux-${version}"
-    [[ -d "$_d" ]] && {
+    [[ -d $_d ]] && {
         rm -rf "$_d" || {
             echo "ERROR: clear_tmux_work_folder() failed to remove: $_d"
             exit 1
@@ -58,7 +56,7 @@ install_tmux() {
     local tmp_download_dir
     local source_path
 
-    if [[ "$TMPDIR" = "" ]]; then
+    if [[ -z $TMPDIR ]]; then
         tmp_download_dir=$(mktemp -d -t tmux_build_XXXXXX)
     else
         tmp_download_dir=$TMPDIR
@@ -84,7 +82,7 @@ install_tmux() {
         cd "$tmp_download_dir/tmux-${version}" || exit
 
         scr_autogen="./autogen.sh"
-        if [[ -f "$scr_autogen" ]]; then
+        if [[ -f $scr_autogen ]]; then
             # at least 1.5 & 1.6 is not runable by default
             chmod 0755 "$scr_autogen"
             "$scr_autogen"
@@ -95,7 +93,7 @@ install_tmux() {
         fi
 
         extra_opts=""
-        [[ "$(uname)" = "Darwin" ]] && extra_opts="--enable-utf8proc"
+        [[ "$(uname)" == "Darwin" ]] && extra_opts="--enable-utf8proc"
 
         # install_path=$install_path
         ./configure "$(construct_configure_options)" \
@@ -110,8 +108,9 @@ install_libevent() {
     local install_path=$1
     local concurrency=${2:-1}
     local tmp_download_dir
+    local url
 
-    if [[ "$TMPDIR" = "" ]]; then
+    if [[ -z $TMPDIR ]]; then
         tmp_download_dir=$(mktemp -d -t tmux_build_XXXXXX)
     else
         tmp_download_dir=$TMPDIR
@@ -121,7 +120,9 @@ install_libevent() {
     libevent_version="2.1.10"
 
     # shellcheck disable=SC2154
-    curl -LO "https://github.com/libevent/libevent/releases/download/release-${libevent_version}-stable/libevent-${libevent_version}-stable.tar.gz"
+    url="https://github.com/libevent/libevent/releases/download/release-${libevent_version}"
+    url+="-stable/libevent-${libevent_version}-stable.tar.gz"
+    curl -LO "$url"
     tar -zxf libevent-"${libevent_version}"-stable.tar.gz
     cd libevent-"${libevent_version}"-stable || exit
     ./configure --prefix="$install_path"
@@ -158,11 +159,11 @@ get_download_url() {
 
 brew_libevent_installed() {
     d_homebrew_libevent="$(brew --prefix libevent 2>/dev/null)"
-    [[ -n "$d_homebrew_libevent" ]] && [[ -d "$d_homebrew_libevent" ]]
+    [[ -n $d_homebrew_libevent ]] && [[ -d $d_homebrew_libevent ]]
 }
 
 termux_libevent_installed() {
-    [[ "$HOME" = /data/data/com.termux/files/home ]] || return 1 # not termux
+    [[ "$HOME" == /data/data/com.termux/files/home ]] || return 1 # not termux
     [[ -f /data/data/com.termux/files/usr/include/event2/event.h ]]
 }
 

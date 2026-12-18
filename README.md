@@ -4,7 +4,7 @@
 
 ## Install
 
-```
+```text
 asdf plugin add tmux https://github.com/jaclu/asdf-tmux.git
 asdf install tmux <version>
 ```
